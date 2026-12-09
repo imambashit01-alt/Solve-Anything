@@ -1,11 +1,10 @@
 /**
- * MeowCad Solver — content script (ISOLATED world, document_start)
+ * Solve Anything — answer-key solver (ISOLATED world, document_start)
  *
- * Loads the exam's components.json (which contains the answer key),
- * locates each question in the DOM (crossing iframes and shadow roots),
- * and wires up auto-answer behaviour per question type.
- *
- * Ported 1:1 from the minified bundle; behaviour intentionally unchanged.
+ * Reuses the answer key that the course page already loads (components.json),
+ * finds each question in the DOM across iframes and shadow roots, and wires
+ * per-type handlers for click and Ctrl+hover answering. Fully independent
+ * implementation; no third-party code is bundled.
  */
 (() => {
   /* ------------------------------------------------------------------ *

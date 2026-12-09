@@ -1,9 +1,10 @@
-# Solve Anything
+# Solve Anything for NetAcad
 
-**An AI quiz assistant for Cisco NetAcad.** It reads the question on screen — text, options and figures — asks your own AI provider, and answers the page for you: single choice, multiple choice, matching, fill-in-the-blank, and dropdown/Checkpoint rows. Optionally it submits and moves on to the next question by itself.
+**Solve Anything** is an AI quiz assistant for Cisco NetAcad. It reads the question on screen — text, options and figures — asks your own AI provider, and answers the page for you: single choice, multiple choice, matching, fill-in-the-blank, and dropdown/Checkpoint rows. Optionally it submits and moves on to the next question by itself. The same build also keeps the classic offline answer-key mode that reuses the data the course page already loads.
 
 [![Release](https://img.shields.io/github/v/release/imambashit01-alt/Solve-Anything?style=flat-square&color=000000)](https://github.com/imambashit01-alt/Solve-Anything/releases/latest)
-[![Version](https://img.shields.io/badge/version-2.4.1-000000?style=flat-square)](./CHANGELOG.md)
+[![Website](https://img.shields.io/badge/docs-github.io-000000?style=flat-square)](https://imambashit01-alt.github.io/Solve-Anything/)
+[![Version](https://img.shields.io/badge/version-2.4.2-000000?style=flat-square)](./CHANGELOG.md)
 [![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
 [![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](./LICENSE)
@@ -34,6 +35,19 @@
 | Native dropdowns | Select the matching `<option>` per row |
 | Custom comboboxes | Open the listbox, choose the option, verify the label changed |
 | Checkpoint dropdowns | Open the *“Please select an option”* trigger, harvest options, choose one per row |
+
+## How this differs from key-only NetAcad solvers
+
+| | **Solve Anything** | Classic key-based solvers (e.g. [NetAcad Solver](https://github.com/ingui-n/netacad-solver)) |
+|---|---|---|
+| Source of the answer | Your AI model reads the question text **and a screenshot**, then answers | The answer key that the course page already loaded |
+| Missing or wrong key entry | Still answered by the model | Nothing to click |
+| Figures, diagrams, exhibits | Sent as images to a vision model | Not interpreted |
+| Setup | Bring your own API key (Gemini has a free tier) | No key needed |
+| Install | Release zip / CRX from GitHub | Chrome, Firefox and Edge add-on stores |
+| Source | MIT, no bundler, no third-party code | Published as source, no license file |
+
+The two approaches are complementary: this project keeps the offline answer-key path as a fallback and adds an independent AI path on top.
 
 ## Requirements
 
@@ -189,6 +203,38 @@ chrome.storage.local.remove("nc-ai-settings")
 - Pure ES2020, no build step and no dependencies. Edit a file, hit **Reload** in the extensions page, refresh the quiz.
 - Run `node --check <file>` on any script before reloading.
 - Behaviour is covered by a local regression harness (multi-select re-render, delayed first question, Checkpoint dropdowns, auto submit, panel drag) that is not shipped with the extension.
+
+## FAQ
+
+**What is Solve Anything for NetAcad?**
+A free, open-source browser extension that answers NetAcad quizzes with your own AI provider. It reads the visible question — text, options and figures — sends it to the provider you configured, and clicks the correct answers on the page.
+
+**Does it need an API key?**
+Yes, for the AI mode. Bring your own key from Gemini, OpenRouter, OpenCode or any OpenAI-compatible endpoint. Gemini offers a free tier, and local models work through a custom base URL. A key is stored only in your browser.
+
+**Which question types are supported?**
+Single choice, multiple choice (choose two/three/four), matching, fill-in-the-blank, native dropdowns, custom comboboxes, and Checkpoint rows that show *“Please select an option”*.
+
+**Is it free?**
+The extension is MIT-licensed and free. You only pay your AI provider, and many providers have a free tier.
+
+**Does it submit automatically?**
+Only if you turn on **auto submit** in Settings; it is off by default. Auto next is also opt-in.
+
+**Why is it not on the Chrome Web Store?**
+It needs a user-supplied API key and broad permissions to capture the tab and reach any AI endpoint, which is a poor fit for store review. It ships as a signed CRX and as an unpacked zip on the releases page.
+
+**Is it affiliated with Cisco or NetAcad?**
+No. It is an independent project, not endorsed by or connected to Cisco, NetAcad, or any other extension.
+
+**Does it copy another NetAcad solver?**
+No. The codebase is an independent implementation under the MIT license. It shares no source with other extensions, contains no bundled third-party code, and the network tap, AI pipeline and UI were written for this project.
+
+## Independence and licensing
+
+- **Original code.** Everything in this repository is written for Solve Anything and released under the [MIT license](./LICENSE). There is no vendored or minified third-party code, no bundler output and no remote code loading.
+- **No affiliation.** Cisco, NetAcad and other product names are trademarks of their respective owners and are used only to describe compatibility. This project is not endorsed by or connected to them.
+- **Comparisons are descriptive.** Any mention of another extension describes publicly documented behaviour and does not imply derivation or endorsement.
 
 ## Disclaimer
 

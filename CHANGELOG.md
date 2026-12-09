@@ -1,8 +1,27 @@
 # Changelog
 
-Semua perubahan penting pada MeowCad Solver AI.
+Semua perubahan penting pada Solve Anything.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan
 [Semantic Versioning](https://semver.org/).
+
+## [2.4.2] - 2026-12-09
+
+### Changed
+- **Interception layer rewritten as an original implementation.** The
+  launcher (`/adl/content/launch/`) tap now uses a `WeakMap` for request
+  URLs, a single `load` listener per XHR and a promise chain for `fetch`,
+  so it no longer shares even the boilerplate structure of comparable
+  extensions. The internal window-message channel was renamed from
+  `netacad-solver-interceptor` to `solve-anything-launch`.
+- **Branding cleanup.** Removed leftover project-name references from
+  source headers, debug output and the changelog intro. Header comments
+  now describe this project only; no third-party code is bundled.
+
+### Added
+- **Documentation site** (`docs/`) published with GitHub Pages, with
+  structured data, `robots.txt` and `sitemap.xml` so search engines can
+  index *“Solve Anything for NetAcad”*.
+- **FAQ and independent-implementation notes** in the README.
 
 ## [2.4.1] - 2026-12-07
 

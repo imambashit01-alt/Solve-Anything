@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://imambashit01-alt.github.io/Solve-Anything/sitemap.xml

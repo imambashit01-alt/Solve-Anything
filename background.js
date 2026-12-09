@@ -240,7 +240,7 @@
     if (sender.id !== chrome.runtime.id) return;
     if (!message || typeof message !== "object") return;
 
-    if (message.type === "netacad-solver-interceptor") {
+    if (message.type === "solve-anything-launch") {
       (async () => {
         await broadcastToTabs({ componentsUrl: message.url });
 

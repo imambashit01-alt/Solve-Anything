@@ -358,7 +358,7 @@
 
   /** Debug trace only — the visible panel shows the answer, not log noise. */
   const log = (message) => {
-    if (window.NC_DEBUG) console.debug("[MeowCad]", message);
+    if (window.NC_DEBUG) console.debug("[Solve Anything]", message);
   };
 
   const startTimer = () => {

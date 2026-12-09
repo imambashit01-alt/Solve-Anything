@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve Anything for NetAcad — AI quiz assistant for Cisco NetAcad</title>
+<meta name="description" content="Solve Anything for NetAcad is a free, open-source Chrome extension that answers NetAcad quizzes with your own AI. Single choice, multiple choice, matching, fill-in-the-blank and Checkpoint dropdowns.">
+<link rel="canonical" href="https://imambashit01-alt.github.io/Solve-Anything/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="icon-128.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-128.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Solve Anything for NetAcad">
+<meta property="og:title" content="Solve Anything for NetAcad — AI quiz assistant">
+<meta property="og:description" content="Open-source Chrome extension that reads NetAcad questions and figures, asks your own AI provider, and answers the page. Bring your own key.">
+<meta property="og:url" content="https://imambashit01-alt.github.io/Solve-Anything/">
+<meta property="og:image" content="https://imambashit01-alt.github.io/Solve-Anything/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solve Anything for NetAcad">
+<meta name="twitter:description" content="Open-source AI quiz assistant for Cisco NetAcad. Bring your own key.">
+<meta name="twitter:image" content="https://imambashit01-alt.github.io/Solve-Anything/social.png">
+<style>
+  :root {
+    --bg: #0b0b0b;
+    --panel: #141414;
+    --line: #2a2a2a;
+    --text: #ededed;
+    --muted: #9b9b9b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.65 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--text); text-decoration: none; border-bottom: 1px solid #3a3a3a; }
+  a:hover { border-color: #8a8a8a; }
+  .wrap { width: min(980px, calc(100% - 40px)); margin: 0 auto; }
+  header.site {
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: rgba(11,11,11,.92);
+    backdrop-filter: blur(6px); z-index: 5;
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; }
+  .brand img { width: 26px; height: 26px; border-radius: 6px; }
+  nav.links { display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+  nav.links a { border: 0; color: var(--muted); }
+  nav.links a:hover { color: var(--text); }
+  .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--line); }
+  .kicker { font: 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05; letter-spacing: -.03em; margin: 18px 0 18px; }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: #c9c9c9; max-width: 62ch; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px;
+    border: 1px solid #3a3a3a; border-radius: 9px; font-weight: 600; font-size: 15px;
+    background: #161616; border-bottom-width: 1px;
+  }
+  .btn.primary { background: #ededed; color: #0b0b0b; border-color: #ededed; }
+  .btn:hover { transform: translateY(-1px); }
+  .meta { color: var(--muted); font: 13px/1.5 var(--mono); }
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; margin: 0 0 8px; }
+  h2 + p { color: var(--muted); margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .steps { display: grid; gap: 10px; counter-reset: s; padding: 0; margin: 0; list-style: none; }
+  .steps li { position: relative; padding: 14px 16px 14px 50px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .steps li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: 14px; top: 13px; width: 22px; height: 22px;
+    display: grid; place-items: center; border-radius: 6px;
+    background: #232323; border: 1px solid #333; font: 12px/1 var(--mono); color: #d7d7d7;
+  }
+  code, kbd { font-family: var(--mono); font-size: .92em; background: #1c1c1c; border: 1px solid #2e2e2e; padding: 1px 5px; border-radius: 5px; }
+  pre { background: #111; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow: auto; }
+  pre code { background: 0; border: 0; padding: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: #d9d9d9; font-weight: 600; background: #121212; }
+  td { color: var(--muted); }
+  td strong { color: var(--text); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 0; margin-bottom: 10px; background: var(--panel); }
+  summary { cursor: pointer; padding: 14px 16px; font-weight: 600; font-size: 15px; }
+  summary::marker { color: #6f6f6f; }
+  details > div { padding: 0 16px 14px; color: var(--muted); font-size: 14.5px; }
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 26px; justify-content: space-between; }
+  .fine { color: #7a7a7a; font-size: 12.5px; line-height: 1.6; margin-top: 12px; }
+  @media (max-width: 620px) { nav.links { display: none; } .hero { padding: 52px 0 40px; } }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Solve Anything for NetAcad",
+  "alternateName": ["Solve Anything", "NetAcad AI solver"],
+  "applicationCategory": "EducationalApplication",
+  "applicationSubCategory": "Browser extension",
+  "operatingSystem": "Chrome, Brave, Edge, Chromium",
+  "browserRequirements": "Chromium 110 or newer",
+  "softwareVersion": "2.4.2",
+  "downloadUrl": "https://github.com/imambashit01-alt/Solve-Anything/releases/latest",
+  "installUrl": "https://github.com/imambashit01-alt/Solve-Anything/releases/latest",
+  "codeRepository": "https://github.com/imambashit01-alt/Solve-Anything",
+  "license": "https://opensource.org/license/mit",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Open-source Chrome extension that reads Cisco NetAcad questions and figures, asks your own AI provider, and answers single choice, multiple choice, matching, fill-in-the-blank and dropdown questions.",
+  "image": "https://imambashit01-alt.github.io/Solve-Anything/social.png",
+  "author": { "@type": "Person", "name": "imambashit01-alt", "url": "https://github.com/imambashit01-alt" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is Solve Anything for NetAcad?",
+      "acceptedAnswer": { "@type": "Answer", "text": "A free, open-source browser extension that answers NetAcad quizzes with your own AI provider. It reads the visible question text, options and figures, sends them to the provider you configured, and clicks the correct answers." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Solve Anything for NetAcad need an API key?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Bring your own key from Gemini, OpenRouter, OpenCode or any OpenAI-compatible endpoint. Gemini has a free tier and local models work through a custom base URL." }
+    },
+    {
+      "@type": "Question",
+      "name": "Which NetAcad question types are supported?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Single choice, multiple choice (choose two, three or four), matching, fill-in-the-blank, native dropdowns, custom comboboxes, and Checkpoint rows that show Please select an option." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Solve Anything for NetAcad free?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The extension is MIT-licensed and free. You only pay your AI provider if you use a paid model." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is Solve Anything affiliated with Cisco or NetAcad?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. It is an independent open-source project, not endorsed by or connected to Cisco, NetAcad, or any other extension." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <div class="brand"><img src="icon-128.png" alt="Solve Anything icon" width="26" height="26"> Solve Anything</div>
+    <nav class="links">
+      <a href="#install">Install</a>
+      <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/imambashit01-alt/Solve-Anything">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <p class="kicker">Open source · Bring your own key</p>
+    <h1>Solve Anything for NetAcad</h1>
+    <p class="lede">An AI quiz assistant for Cisco NetAcad. It reads the question text, the options and the figures on screen, asks the AI provider you choose, and answers the page — then optionally submits and moves on to the next question.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/imambashit01-alt/Solve-Anything/releases/latest">Download latest release</a>
+      <a class="btn" href="https://github.com/imambashit01-alt/Solve-Anything">View source</a>
+      <span class="meta">v2.4.2 · MIT · Chrome / Brave / Edge</span>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <p>Built for the way modern NetAcad quizzes actually render.</p>
+      <div class="grid">
+        <div class="card"><h3>Reads text and figures</h3><p>Scrapes the active question through iframes and shadow DOM, downloads diagrams, and sends both to a vision-capable model.</p></div>
+        <div class="card"><h3>Every common format</h3><p>Single choice, choose two/three/four, matching, fill-in-the-blank, native dropdowns, custom comboboxes, and Checkpoint placeholder rows.</p></div>
+        <div class="card"><h3>Verified clicks</h3><p>Options are clicked with a full pointer-event sequence and re-resolved after each re-render, so multi-answer questions really commit.</p></div>
+        <div class="card"><h3>Auto submit and next</h3><p>Optionally press Submit, confirm the dialog, wait for the next question, and keep going. Both options are off by default.</p></div>
+        <div class="card"><h3>No flicker</h3><p>The panel stays visible during the screenshot; its rectangle is masked out of the captured image instead.</p></div>
+        <div class="card"><h3>Movable panel</h3><p>Drag it by the header, below the Q1–Q15 tabs. The position is remembered between sessions.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p>Unpacked install is the most reliable option on every Chromium browser.</p>
+      <ol class="steps">
+        <li>Download <code>Solve-Anything-2.4.2-source.zip</code> from the <a href="https://github.com/imambashit01-alt/Solve-Anything/releases/latest">latest release</a> and extract it.</li>
+        <li>Open <code>chrome://extensions</code>, or <code>brave://extensions</code> / <code>edge://extensions</code>.</li>
+        <li>Enable <strong>Developer mode</strong>, then click <strong>Load unpacked</strong> and select the extracted folder.</li>
+        <li>Open the extension's settings, pick a provider such as Gemini, paste your API key, and save.</li>
+        <li>Open a NetAcad quiz and press <kbd>S</kbd> to solve the current question or <kbd>A</kbd> for every question on the page.</li>
+      </ol>
+      <p class="fine">A signed CRX build is attached to every release as well. Some Chromium builds reject CRX files that were not installed from the Web Store, in which case use the zip. The interface does not require an account, a server, or any telemetry.</p>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <h2>How it differs from key-only solvers</h2>
+      <p>Classic NetAcad helpers reuse the answer key the course page loads. This project adds an independent AI path on top of that fallback.</p>
+      <table>
+        <thead><tr><th></th><th>Solve Anything</th><th>Key-only solvers</th></tr></thead>
+        <tbody>
+          <tr><td>Source of the answer</td><td><strong>Your AI model reads text and a screenshot</strong></td><td>The answer key already embedded in the page</td></tr>
+          <tr><td>Missing key entry</td><td><strong>Still answered by the model</strong></td><td>Nothing to click</td></tr>
+          <tr><td>Figures and exhibits</td><td><strong>Sent to a vision model</strong></td><td>Not interpreted</td></tr>
+          <tr><td>Setup</td><td>Bring your own API key</td><td>No key needed</td></tr>
+          <tr><td>Distribution</td><td>GitHub releases, unpacked or CRX</td><td>Add-on stores</td></tr>
+          <tr><td>License</td><td><strong>MIT</strong></td><td>Varies by project</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>FAQ</h2>
+      <p>Short answers to the questions people ask before installing.</p>
+      <details open><summary>Does it need an API key?</summary><div>Yes, for the AI mode. Use Gemini (free tier available), OpenRouter, OpenCode, or any OpenAI-compatible endpoint, including a local model server. The key is stored in browser extension storage and sent only to the provider you select.</div></details>
+      <details><summary>Which question types does it answer?</summary><div>Single choice, multiple choice with two to four answers, matching, fill-in-the-blank, native dropdowns, custom comboboxes, and Checkpoint rows that show “Please select an option”.</div></details>
+      <details><summary>Does it submit automatically?</summary><div>Only when you enable auto submit in Settings. It is off by default, and the extension never presses Submit unless that option is on.</div></details>
+      <details><summary>Is it free and open source?</summary><div>Yes. The code is MIT-licensed. You can inspect it, fork it, or build the CRX yourself; the only cost is your AI provider.</div></details>
+      <details><summary>Is it affiliated with Cisco or NetAcad?</summary><div>No. It is an independent project. Product names belong to their owners and are used only to describe compatibility.</div></details>
+      <details><summary>Why does a CRX sometimes fail to install?</summary><div>Chromium blocks CRX files that did not come from its Web Store on some builds. Extract the source zip and use Load unpacked instead; the code is identical.</div></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a href="https://github.com/imambashit01-alt/Solve-Anything">GitHub</a> ·
+      <a href="https://github.com/imambashit01-alt/Solve-Anything/releases/latest">Releases</a> ·
+      <a href="https://github.com/imambashit01-alt/Solve-Anything/blob/main/CHANGELOG.md">Changelog</a> ·
+      <a href="sitemap.xml">Sitemap</a>
+    </div>
+    <div>MIT licensed</div>
+    <div class="fine" style="flex-basis:100%">Cisco and NetAcad are trademarks of their respective owners. This project is not affiliated with, endorsed by, or connected to Cisco. Automating graded assessments may violate your institution's academic-integrity policy; use it responsibly.</div>
+  </div>
+</footer>
+</body>
+</html>

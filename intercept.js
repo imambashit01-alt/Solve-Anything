@@ -1,77 +1,96 @@
 /**
- * MeowCad Solver — intercept (MAIN world, document_start)
+ * Solve Anything — network tap (MAIN world, document_start)
  *
- * Hooks XMLHttpRequest + fetch to capture NetAcad's
- * `/adl/content/launch/` responses (they contain the answer key), then
- * forwards them to the isolated world via window.postMessage.
+ * Watches the quiz launcher traffic (`/adl/content/launch/`) so the answer
+ * key that NetAcad already ships to the page can be reused offline. The body
+ * is relayed to the isolated world through a window message; nothing is
+ * modified and the original request/response is returned untouched.
  */
 (() => {
-  const originalOpen = XMLHttpRequest.prototype.open;
-  const originalSend = XMLHttpRequest.prototype.send;
+  const CHANNEL = "solve-anything-launch";
+  const LAUNCH = "/adl/content/launch/";
 
-  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-    this._interceptUrl = String(url);
-    return originalOpen.apply(this, [method, url, ...rest]);
-  };
+  /** URL of the request each XHR instance was opened with. */
+  const opened = new WeakMap();
 
-  XMLHttpRequest.prototype.send = function (...args) {
-    const url = this._interceptUrl;
-    if (url && url.includes("/adl/content/launch/")) {
-      this.addEventListener("readystatechange", function () {
-        if (this.readyState !== 4 || this.status !== 200) return;
-        try {
-          const payload = JSON.parse(this.responseText);
-          window.postMessage(
-            {
-              source: "netacad-solver-interceptor",
-              payload,
-              requestUrl: url,
-              referrer: window.location.href,
-            },
-            "*"
-          );
-        } catch {
-          /* ignore non-JSON bodies */
-        }
-      });
-    }
+  const isLaunch = (url) => typeof url === "string" && url.indexOf(LAUNCH) !== -1;
+
+  const parse = (text) => {
     try {
-      return originalSend.apply(this, args);
-    } catch (err) {
-      /* rethrow nothing: keep native behaviour */
-      throw err;
+      return JSON.parse(text);
+    } catch {
+      return null;
     }
   };
 
-  const originalFetch = window.fetch;
-  window.fetch = async function (...args) {
-    const input = args[0];
+  const publish = (url, payload) => {
+    if (!payload) return;
+    try {
+      window.postMessage(
+        {
+          source: CHANNEL,
+          payload,
+          requestUrl: url,
+          referrer: window.location.href,
+        },
+        "*"
+      );
+    } catch {
+      /* postMessage can fail if the window is being torn down */
+    }
+  };
+
+  /* ---- XMLHttpRequest ------------------------------------------------ */
+
+  const xhrOpen = XMLHttpRequest.prototype.open;
+  const xhrSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url) {
+    opened.set(this, typeof url === "string" ? url : String(url ?? ""));
+    return xhrOpen.apply(this, arguments);
+  };
+
+  XMLHttpRequest.prototype.send = function () {
+    const url = opened.get(this) || "";
+
+    if (isLaunch(url)) {
+      this.addEventListener(
+        "load",
+        () => {
+          if (this.status !== 200) return;
+          publish(url, parse(this.responseText));
+        },
+        { once: true }
+      );
+    }
+
+    return xhrSend.apply(this, arguments);
+  };
+
+  /* ---- fetch --------------------------------------------------------- */
+
+  const nativeFetch = window.fetch;
+
+  window.fetch = function (input) {
     const url =
       typeof input === "string"
         ? input
-        : input instanceof URL
-          ? input.href
+        : input && typeof input.url === "string"
+          ? input.url
           : "";
 
-    const response = await originalFetch(...args);
+    const pending = nativeFetch.apply(this, arguments);
+    if (!isLaunch(url)) return pending;
 
-    if (url && url.includes("/adl/content/launch/")) {
-      try {
-        const clone = response.clone();
-        const payload = await clone.json();
-        window.postMessage(
-          {
-            source: "netacad-solver-interceptor",
-            payload,
-            requestUrl: url,
-            referrer: window.location.href,
-          },
-          "*"
-        );
-      } catch {
-        /* ignore non-JSON bodies */
-      }
-    }
-    return response;
+    return pending.then((response) => {
+      response
+        .clone()
+        .json()
+        .then((payload) => publish(url, payload))
+        .catch(() => {
+          /* not JSON, ignore */
+        });
+      return response;
+    });
   };
 })();

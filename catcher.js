@@ -1,18 +1,20 @@
 /**
- * MeowCad Solver — catcher (ISOLATED world, document_start, all frames)
+ * Solve Anything — relay (ISOLATED world, document_start, all frames)
  *
- * Receives the launch payload posted by intercept.js, reconstructs the
- * components.json URL for the current service, and hands it to the
- * background service worker.
+ * Turns the launcher payload posted by intercept.js into the components.json
+ * URL for the current course and hands it to the background worker, which
+ * keeps it for the offline answer-key path.
  */
 (() => {
+  const CHANNEL = "solve-anything-launch";
+
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
-    if (!event.data || event.data.source !== "netacad-solver-interceptor") return;
+    if (!event.data || event.data.source !== CHANNEL) return;
 
     const serviceId = new URL(window.top.location).searchParams.get("id");
-    const extensions = event.data.payload.context.extensions;
-    const lang = new URL(event.data.referrer).searchParams.get("lang");
+    const extensions = event.data.payload?.context?.extensions || {};
+    const lang = new URL(event.data.referrer || window.location.href).searchParams.get("lang");
 
     const joinUrl = (...parts) =>
       parts
@@ -29,9 +31,11 @@
       "components.json"
     );
 
+    if (!extensions["https://www.netacad.com/course/name"]) return;
+
     chrome.runtime
       .sendMessage({
-        type: "netacad-solver-interceptor",
+        type: "solve-anything-launch",
         url: componentsUrl,
         serviceId,
       })
