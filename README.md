@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/imambashit01-alt/Solve-Anything?style=flat-square&color=000000)](https://github.com/imambashit01-alt/Solve-Anything/releases/latest)
 [![Website](https://img.shields.io/badge/docs-github.io-000000?style=flat-square)](https://imambashit01-alt.github.io/Solve-Anything/)
-[![Version](https://img.shields.io/badge/version-2.4.2-000000?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.3-000000?style=flat-square)](./CHANGELOG.md)
 [![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
 [![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](./LICENSE)
@@ -18,6 +18,7 @@
 - **Reads what a human sees.** Page text is scraped through iframes and shadow DOM; figures and diagrams are downloaded as images and sent alongside the question.
 - **Handles every common question type** — see the table below.
 - **Multi-answer is a first-class case.** Options are clicked with a full pointer-event sequence, re-resolved after each re-render, and committed with a focus change, so `choose two/three/four` works without clicking the question first.
+- **Picture answers.** When the choices are images instead of text — devices, topologies, screenshots — each option is cropped out of the screenshot, labelled `A`, `B`, `C…`, sent to the model in order, and clicked by the letter the model returns.
 - **Dropdowns that only exist after a click.** Placeholder rows such as *“Please select an option”* are opened, their option list harvested, closed again, and then filled with the matching option.
 - **Auto next / auto submit.** Solve the page, then continue through `Next`/`Continue`, or press `Submit` and keep working on the next question.
 - **No flicker.** The panel stays visible while the screenshot is taken; its rectangle is painted out of the captured image instead of hiding the UI.
@@ -35,6 +36,7 @@
 | Native dropdowns | Select the matching `<option>` per row |
 | Custom comboboxes | Open the listbox, choose the option, verify the label changed |
 | Checkpoint dropdowns | Open the *“Please select an option”* trigger, harvest options, choose one per row |
+| Image-only options | Crop each picture choice, label it A/B/C…, answer by letter |
 
 ## How this differs from key-only NetAcad solvers
 

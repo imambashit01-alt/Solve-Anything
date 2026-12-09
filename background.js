@@ -105,6 +105,16 @@
     const images = [];
     if (payload.image) images.push(payload.image);
 
+    // Picture answers are cropped in the page and arrive as data URLs, in
+    // A, B, C… order right after the screenshot.
+    if (Array.isArray(payload.optionImages)) {
+      for (const dataUrl of payload.optionImages) {
+        if (typeof dataUrl === "string" && /^data:image\//i.test(dataUrl)) {
+          images.push(dataUrl);
+        }
+      }
+    }
+
     if (Array.isArray(payload.imageUrls) && payload.imageUrls.length) {
       const fetched = await Promise.all(
         payload.imageUrls.slice(0, 4).map((url) => fetchImageAsDataUrl(url))

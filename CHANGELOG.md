@@ -4,6 +4,27 @@ Semua perubahan penting pada Solve Anything.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan
 [Semantic Versioning](https://semver.org/).
 
+## [2.4.3] - 2026-12-09
+
+### Added
+- **Opsi jawaban berupa gambar.** Kalau pilihan jawaban bukan teks —
+  hanya `<img>` (perangkat, topologi, screenshot) — extension sekarang:
+  - mendeteksi kotak opsi yang isinya gambar (label/role/input aktif,
+    gambar minimal 40×40, teks pendek) dan memberi label **A, B, C, …**
+    sesuai urutan di layar;
+  - **memotong (crop) setiap opsi dari screenshot** supaya AI melihat
+    gambarnya lebih jelas, lalu mengirimkannya berurutan setelah screenshot;
+  - menambahkan blok `IMAGE_OPTIONS` dan aturan “jawab dengan huruf” ke
+    prompt, jadi AI membaca **soal + gambar soal + gambar jawaban**;
+  - mengklik opsi gambar berdasarkan huruf yang dikembalikan AI, dengan
+    verifikasi radio/checkbox dan commit `focusout` seperti opsi teks;
+  - menampilkan jawaban di panel sebagai `B. <alt text>` bila ada.
+
+### Fixed
+- Gambar opsi tidak lagi dikirim dua kali: kalau crop berhasil, gambar
+  opsi dikeluarkan dari daftar gambar soal; kalau screenshot gagal, URL
+  gambar opsi tetap dipakai sebagai cadangan.
+
 ## [2.4.2] - 2026-12-09
 
 ### Changed

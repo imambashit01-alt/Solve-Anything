@@ -790,20 +790,13 @@
     }
   };
 
-  const clickCandidate = (text) => {
-    const key = norm(text);
-    const el = resolveCandidate(key);
-    if (!el) return false;
-
-    let target = el;
-    try {
-      const closest = el.closest(
-        'label, button, a, li, option, [role="option"], [role="radio"], [role="checkbox"], [role="button"]'
-      );
-      if (closest) target = closest;
-    } catch {
-      /* ignore */
-    }
+  /**
+   * Click an option the way a person would: full pointer sequence, then
+   * direct control activation, then a forced state change, and finally a
+   * focus change so the component commits the answer.
+   */
+  const pressOption = (target) => {
+    if (!target) return false;
 
     try {
       const control = controlOf(target);
@@ -853,6 +846,151 @@
     } catch {
       return false;
     }
+  };
+
+  const clickCandidate = (text) => {
+    const key = norm(text);
+    const el = resolveCandidate(key);
+    if (!el) return false;
+
+    let target = el;
+    try {
+      const closest = el.closest(
+        'label, button, a, li, option, [role="option"], [role="radio"], [role="checkbox"], [role="button"]'
+      );
+      if (closest) target = closest;
+    } catch {
+      /* ignore */
+    }
+
+    return pressOption(target);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Picture answers (options that are images with no text)
+   * ------------------------------------------------------------------ */
+
+  const OPTION_BOX_SELECTOR = [
+    "label",
+    '[role="radio"]',
+    '[role="checkbox"]',
+    '[role="option"]',
+    ".mcq__item",
+    ".option",
+    ".choice",
+    ".answer",
+    ".answer-item",
+    ".question-option",
+    "[class*='option']",
+    "[class*='choice']",
+    "[class*='answer']",
+    "li",
+  ].join(", ");
+
+  const optionBoxOf = (img) => {
+    let node = img;
+    for (let depth = 0; depth < 6 && node; depth++) {
+      if (node.matches?.(OPTION_BOX_SELECTOR)) return node;
+      node = node.parentElement || node.getRootNode?.().host || null;
+    }
+    return img.parentElement;
+  };
+
+  const looksLikeAnswerBox = (box) => {
+    if (!box) return false;
+    if (box.tagName === "LABEL") return true;
+    const role = String(box.getAttribute?.("role") || "").toLowerCase();
+    if (role === "radio" || role === "checkbox" || role === "option") return true;
+    if (controlOf(box)) return true;
+    return /option|choice|answer/i.test(String(box.className || ""));
+  };
+
+  /** Ordered picture answers for the current question, labelled A, B, C… */
+  const collectImageOptions = () => {
+    const roots = [];
+    const activeRoot = findActiveRoot();
+    if (activeRoot) eachRoot(activeRoot, (root) => roots.push(root));
+    else eachRoot(document, (root) => roots.push(root));
+
+    const found = [];
+    const seen = new Set();
+
+    for (const root of roots) {
+      let imgs = [];
+      try {
+        imgs = [...root.querySelectorAll("img")];
+      } catch {
+        continue;
+      }
+
+      for (const img of imgs) {
+        if (!isVisible(img)) continue;
+
+        const width = img.naturalWidth || img.width || 0;
+        const height = img.naturalHeight || img.height || 0;
+        // Tiny pictures are icons, bullets or badges — not answer artwork.
+        if (!width || !height || width < 40 || height < 40) continue;
+
+        const box = optionBoxOf(img);
+        if (!box || seen.has(box)) continue;
+        if (!looksLikeAnswerBox(box)) continue;
+
+        // A picture inside a long text option is decoration, not the answer.
+        const text = cleanText(box);
+        if (text.length > 90) continue;
+
+        seen.add(box);
+        found.push({ box, img, text });
+      }
+    }
+
+    if (found.length < 2) return [];
+
+    const place = (item) => {
+      try {
+        const rect = item.box.getBoundingClientRect();
+        return { top: rect.top, left: rect.left };
+      } catch {
+        return { top: 0, left: 0 };
+      }
+    };
+
+    found.sort((a, b) => {
+      const pa = place(a);
+      const pb = place(b);
+      return pa.top - pb.top || pa.left - pb.left;
+    });
+
+    return found.slice(0, 8).map((item, index) => ({
+      box: item.box,
+      img: item.img,
+      text: item.text,
+      label: String.fromCharCode(65 + index),
+    }));
+  };
+
+  const LETTER_ONLY_RE = /^(?:option|image|answer)?\s*([A-H])(?:[).:\-]|\s*$)/i;
+
+  const letterIndex = (value, count) => {
+    const match = LETTER_ONLY_RE.exec(String(value || "").trim());
+    if (!match) return -1;
+    const index = match[1].toUpperCase().charCodeAt(0) - 65;
+    return index >= 0 && index < count ? index : -1;
+  };
+
+  /** Click picture answer `index` (0 = A). Re-reads the DOM on every click. */
+  const clickImageOption = (index) => {
+    const options = collectImageOptions();
+    const option = options[index];
+    if (!option) return false;
+
+    try {
+      option.box.scrollIntoView({ block: "center" });
+    } catch {
+      /* ignore */
+    }
+
+    return pressOption(option.box);
   };
 
   /** Check whether the option is really selected; null when not verifiable. */
@@ -921,7 +1059,7 @@
    * while the component is re-rendering. Every miss is therefore retried with
    * the question primed again, and a final pass forces the underlying input.
    */
-  const selectOptions = async (options) => {
+  const selectOptions = async (options, imageOptions = []) => {
     const unique = [];
     for (const option of options) {
       if (typeof option !== "string") continue;
@@ -936,6 +1074,16 @@
     const failed = [];
 
     for (const option of unique) {
+      // Picture answers come back as letters: A, B, C…
+      const picture = imageOptions.length ? letterIndex(option, imageOptions.length) : -1;
+      if (picture >= 0) {
+        const ok = clickImageOption(picture);
+        await sleep(190);
+        if (ok) clicked++;
+        else failed.push(option);
+        continue;
+      }
+
       clickCandidate(option);
       await sleep(170);
       let state = isOptionSelected(option);
@@ -966,6 +1114,16 @@
       await sleep(260);
       await primeQuestion();
       for (const option of failed.slice()) {
+        const picture = imageOptions.length ? letterIndex(option, imageOptions.length) : -1;
+        if (picture >= 0) {
+          if (clickImageOption(picture)) {
+            clicked++;
+            failed.splice(failed.indexOf(option), 1);
+          }
+          await sleep(220);
+          continue;
+        }
+
         let state = isOptionSelected(option);
         if (state !== false) {
           clicked++;
@@ -1027,7 +1185,7 @@
    * Images inside the question (diagrams, topologies, exhibits)
    * ------------------------------------------------------------------ */
 
-  const collectQuestionImages = () => {
+  const collectQuestionImages = (excludeBoxes = null) => {
     const urls = [];
     const push = (raw) => {
       if (!raw || typeof raw !== "string") return;
@@ -1052,6 +1210,8 @@
       }
       for (const img of images) {
         if (!isVisible(img)) continue;
+        // Picture answers are sent separately, as labelled crops.
+        if (excludeBoxes && excludeBoxes.has(optionBoxOf(img))) continue;
         const width = img.naturalWidth || img.width || 0;
         const height = img.naturalHeight || img.height || 0;
         if (width && height && width < 60 && height < 60) continue; // icons/logos
@@ -1065,6 +1225,76 @@
 
     return urls.slice(0, 4);
   };
+
+  /**
+   * Crop each picture answer out of the screenshot so the model sees the
+   * choices at a readable size, in the same A, B, C… order used in the prompt.
+   */
+  const cropOptionImages = (dataUrl, options) =>
+    new Promise((resolve) => {
+      if (!dataUrl || !options?.length) {
+        resolve([]);
+        return;
+      }
+
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const width = image.naturalWidth || image.width;
+          const height = image.naturalHeight || image.height;
+          if (!width || !height) {
+            resolve([]);
+            return;
+          }
+
+          const scaleX = width / Math.max(1, window.innerWidth);
+          const scaleY = height / Math.max(1, window.innerHeight);
+          const out = [];
+
+          for (const option of options.slice(0, 8)) {
+            let rect = null;
+            try {
+              rect = option.box.getBoundingClientRect();
+            } catch {
+              rect = null;
+            }
+
+            if (!rect || !rect.width || !rect.height) {
+              out.push(null);
+              continue;
+            }
+
+            const pad = 3;
+            let sx = Math.max(0, (rect.left - pad) * scaleX);
+            let sy = Math.max(0, (rect.top - pad) * scaleY);
+            let sw = Math.min(width - sx, (rect.width + pad * 2) * scaleX);
+            let sh = Math.min(height - sy, (rect.height + pad * 2) * scaleY);
+
+            if (sw < 8 || sh < 8) {
+              out.push(null);
+              continue;
+            }
+
+            // Keep the crop readable but bounded so the request stays small.
+            const maxSide = 640;
+            const ratio = Math.min(1, maxSide / Math.max(sw, sh));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(sw * ratio));
+            canvas.height = Math.max(1, Math.round(sh * ratio));
+            canvas
+              .getContext("2d")
+              .drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            out.push(canvas.toDataURL("image/png"));
+          }
+
+          resolve(out);
+        } catch {
+          resolve([]);
+        }
+      };
+      image.onerror = () => resolve([]);
+      image.src = dataUrl;
+    });
 
   /* ------------------------------------------------------------------ *
    * Fill-in-the-blank / dropdown fields
@@ -1807,7 +2037,7 @@
       }
     });
 
-  const buildPrompt = (text, candidates, type, parts, blanks) => {
+  const buildPrompt = (text, candidates, type, parts, blanks, imageOptions = []) => {
     if (type === "matching") {
       const categories = parts?.categories || [];
       const options = parts?.options || [];
@@ -1863,15 +2093,31 @@ ${fields.map((label, index) => `${index + 1}. ${label}`).join("\n")}
         ? `- This is a MULTI-SELECT question (checkboxes). Select EVERY correct option, usually 2-4 answers. Do not return only one unless only one is correct.`
         : `- Multiple-answer questions: include every correct option.`;
 
+    const pictureLabels = imageOptions.map((option) => option.label).join(", ");
+    const pictureBlock = imageOptions.length
+      ? `
+IMAGE_OPTIONS (the answer choices are PICTURES, in this order):
+${imageOptions
+  .map((option) => `${option.label}. ${option.text || option.img?.alt || "(picture option)"}`)
+  .join("\n")}
+`
+      : "";
+    const pictureRule = imageOptions.length
+      ? `- The answer choices are IMAGES, not text. The images attached after the screenshot show them in order: ${pictureLabels}. Any further attached images are figures referenced by the question.
+- For picture answers return the LETTER(S) only, e.g. "select": ["B"] or "select": ["A","C"]. Never return a description of the picture.`
+      : "";
+
     return `You are solving a Cisco NetAcad quiz using a screenshot, any attached images, and the page text.
 
 Return ONLY valid JSON (no markdown, no explanation) in exactly this shape:
-{"answers":[{"question":"<short question label>","select":["<exact option text>"]}]}
+{"answers":[{"question":"<short question label>","select":["<exact option text or option letter>"]}]}
 
 Rules:
 - "select" must contain the EXACT text of the option(s) to click, copied from CANDIDATE_OPTIONS or visible in the screenshot.
 ${multiRule}
 - True/False: use the exact "True" or "False" text that appears on the page.
+${pictureRule}
+- Read the QUESTION itself as well: a question can contain a diagram, and the answer choices can be pictures of devices, topologies or screenshots.
 - If you are not confident, use "select": [] for that question.
 - Never invent option text.
 
@@ -1879,8 +2125,8 @@ PAGE_TEXT:
 ${text}
 
 CANDIDATE_OPTIONS:
-${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
-`;
+${candidates.length ? candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n") : "(none — the choices are images)"}
+${pictureBlock}`;
   };
 
   const parseJson = (raw) => {
@@ -2401,6 +2647,16 @@ ${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
     const text = collectVisibleText(fillHosts);
     const matching = type === "matching" ? collectMatchingParts() : null;
     const candidates = type === "matching" || type === "fill" ? [] : collectCandidates();
+
+    // Choices can be pictures of devices or topologies with no text at all.
+    const imageOptions = type === "matching" || type === "fill" ? [] : collectImageOptions();
+    if (imageOptions.length) {
+      const hasCheckbox = imageOptions.some((option) => {
+        const control = controlOf(option.box);
+        return control && String(control.type || "").toLowerCase() === "checkbox";
+      });
+      if (type === "unknown" || type === "mcq") type = hasCheckbox ? "multi" : "single";
+    }
     const blanks = type === "fill" ? earlyBlanks || collectBlankFields(fillHosts) : [];
 
     const blankLabels = [];
@@ -2429,7 +2685,6 @@ ${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
       if (current) bits.push(`currently: ${current}`);
       blankLabels.push(bits.length ? `${label} (${bits.join("; ")})` : label);
     }
-    const imageUrls = collectQuestionImages();
 
     if (type === "matching") {
       ui?.log(
@@ -2438,13 +2693,28 @@ ${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
     } else if (type === "fill") {
       ui?.log(`fill · ${blanks.length} isian`);
     } else {
-      ui?.log(`${type} · teks ${text.length} char · ${candidates.length} opsi`);
+      const imageNote = imageOptions.length ? ` · ${imageOptions.length} opsi gambar` : "";
+      ui?.log(`${type} · teks ${text.length} char · ${candidates.length} opsi${imageNote}`);
     }
 
     ui?.setState("capturing", "screenshot");
     const shot = await sendBg({ type: "nc-capture" }, 8000);
     if (shot?.dataUrl) shot.dataUrl = await maskPanel(shot.dataUrl);
     if (shot?.error) ui?.log(`screenshot gagal: ${shot.error}`);
+
+    // Crop every picture answer so the model can compare them closely.
+    let optionImages = [];
+    if (imageOptions.length && shot?.dataUrl) {
+      ui?.setState("capturing", `memotong ${imageOptions.length} opsi gambar`);
+      optionImages = await cropOptionImages(shot.dataUrl, imageOptions);
+    }
+
+    // Picture answers are already attached as labelled crops; only fall back
+    // to their image URLs when the screenshot could not be cropped.
+    const cropped = optionImages.filter(Boolean).length;
+    const imageUrls = collectQuestionImages(
+      cropped ? new Set(imageOptions.map((option) => option.box)) : null
+    );
 
     ui?.setState("thinking", `bertanya ke ${preset.label}`);
     const response = await sendBg(
@@ -2455,8 +2725,9 @@ ${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
           apiKey: settings.apiKey,
           baseUrl: settings.baseUrl,
           model: settings.model,
-          prompt: buildPrompt(text, candidates, type, matching, blankLabels),
+          prompt: buildPrompt(text, candidates, type, matching, blankLabels, imageOptions),
           image: shot?.dataUrl || null,
+          optionImages,
           imageUrls,
         },
       },
@@ -2533,14 +2804,20 @@ ${candidates.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}
     ui?.log(`${answers.length} soal dikenali`);
 
     const selected = answers.flatMap((answer) => answer.select);
+    const displayed = selected.map((option) => {
+      const picture = imageOptions.length ? letterIndex(option, imageOptions.length) : -1;
+      if (picture < 0) return option;
+      const alt = String(imageOptions[picture]?.img?.alt || "").trim();
+      return alt ? `${imageOptions[picture].label}. ${alt}` : imageOptions[picture].label;
+    });
     ui?.setAnswer(
-      selected.length > 1
-        ? selected.map((option, index) => `${index + 1}. ${option}`).join("\n")
-        : selected[0] || ""
+      displayed.length > 1
+        ? displayed.map((option, index) => `${index + 1}. ${option}`).join("\n")
+        : displayed[0] || ""
     );
 
     ui?.setState("clicking", "mengklik jawaban");
-    const result = await selectOptions(selected);
+    const result = await selectOptions(selected, imageOptions);
     const suffix = result.missed ? ` · ${result.missed} gagal` : "";
     if (result.missed) {
       ui?.log(`belum terpilih: ${result.failed.join(" | ")}`);
