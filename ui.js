@@ -46,7 +46,17 @@
 
   const shadow = host.attachShadow({ mode: "open" });
 
-  shadow.innerHTML = `
+  /**
+   * Static panel markup.
+   *
+   * SECURITY: this is a literal constant. It is never built from page text,
+   * AI output, settings, storage or any other untrusted value. Everything
+   * dynamic (answer, chat transcript, status, version) is written with
+   * `textContent` / `.value`, so untrusted strings can never become HTML.
+   * `test/static-markup.test.js` fails the build if an interpolation or an
+   * inline event handler is ever added to this constant.
+   */
+  const PANEL_HTML = `
     <style>
       *, *::before, *::after { box-sizing: border-box; }
       [hidden] { display: none !important; }
@@ -443,6 +453,13 @@
       </div>
     </div>
   `;
+
+  // Parse into an inert <template>: static markup only, then move the fragment
+  // into the shadow root. No script, handler or network side effect can run
+  // during parsing, and no untrusted value is ever part of PANEL_HTML.
+  const panelTemplate = document.createElement("template");
+  panelTemplate.innerHTML = PANEL_HTML;
+  shadow.append(panelTemplate.content);
 
   const mount = document.documentElement || document.body;
   if (mount) {

@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/imambashit01-alt/Solve-Anything?style=flat-square&color=000000)](https://github.com/imambashit01-alt/Solve-Anything/releases/latest)
 [![Website](https://img.shields.io/badge/docs-github.io-000000?style=flat-square)](https://imambashit01-alt.github.io/Solve-Anything/)
-[![Version](https://img.shields.io/badge/version-2.4.4-000000?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.5-000000?style=flat-square)](./CHANGELOG.md)
 [![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
 [![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](./LICENSE)
@@ -175,6 +175,7 @@ chrome.storage.local.remove("nc-ai-settings")
 - **What leaves your browser:** the visible page text of the active question and a screenshot of the tab, at the moment you press `S` or `A`. Avoid using it on pages containing sensitive data.
 - **Your key stays local.** It lives in browser extension storage and is read by `background.js` when a request is made.
 - **The repository contains no credentials.** No `.env`, no tokens, no stored settings. `chrome.storage` data never leaves your profile.
+- **Untrusted text is never rendered as HTML.** The panel markup is a static constant parsed inside an inert `<template>`; question text, AI replies, option labels and status lines are written with `textContent`. `test/static-markup.test.js` and harness test `t16` fail if that invariant changes.
 - **Broad host permissions** (`<all_urls>`) are required for `captureVisibleTab` and for calling arbitrary AI endpoints. There is no remote code execution; all logic ships in the package.
 
 ## Troubleshooting

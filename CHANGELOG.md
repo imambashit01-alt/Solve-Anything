@@ -4,6 +4,20 @@ Semua perubahan penting pada Solve Anything.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan
 [Semantic Versioning](https://semver.org/).
 
+## [2.4.5] - 2026-12-09
+
+### Security
+- **Panel markup parsed in an inert `<template>`.** `ui.js` no longer assigns
+  raw HTML to the live shadow root: the static markup constant is parsed into
+  a detached `<template>` and the fragment is then appended. Dynamic content
+  (answer, chat bubbles, status, version) continues to use `textContent` /
+  `.value`, so page text and AI output can never become HTML.
+- **Regression tests.** `test/static-markup.test.js` fails if the markup
+  constant gains an interpolation, an inline event handler or a
+  `javascript:` URL, or if a second HTML sink appears. Harness `t16` sends
+  `<img onerror>` / `<script>` payloads through the chat and answer paths and
+  asserts that no node is created and no script runs.
+
 ## [2.4.4] - 2026-12-09
 
 ### Added
