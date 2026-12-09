@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Solve Anything",
+  "short_name": "Solve Anything",
+  "version": "2.4.1",
+  "description": "AI quiz assistant: reads text and images, answers single/multi-select, matching, and fill-in-the-blank, and can continue through questions automatically.",
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "webRequest",
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.netacad.com/*"],
+      "js": ["intercept.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://*.netacad.com/*"],
+      "js": ["catcher.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://*.netacad.com/*"],
+      "js": ["keys.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://*.netacad.com/*"],
+      "js": ["content.js", "ai.js", "ui.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ]
+}
