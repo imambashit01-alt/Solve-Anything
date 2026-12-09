@@ -2826,6 +2826,105 @@ ${pictureBlock}`;
     return result.clicked > 0;
   };
 
+  /* ------------------------------------------------------------------ *
+   * Chat — ask the model about the question currently on screen
+   * ------------------------------------------------------------------ */
+
+  const chatContext = () => {
+    let text = "";
+    try {
+      text = collectVisibleText() || "";
+    } catch {
+      text = "";
+    }
+
+    let candidates = [];
+    try {
+      candidates = collectCandidates() || [];
+    } catch {
+      candidates = [];
+    }
+
+    return {
+      text: String(text).trim().slice(0, 8000),
+      candidates: candidates.slice(0, 40),
+    };
+  };
+
+  const buildChatPrompt = (question, candidates, history, message) => {
+    const conversation = history
+      .slice(-10)
+      .map((turn) => {
+        const who = turn.role === "user" ? "User" : "Assistant";
+        return `${who}: ${String(turn.text || "").slice(0, 1500)}`;
+      })
+      .join("\n");
+
+    return `You are Solve Anything, a concise Cisco networking tutor embedded in a NetAcad quiz page.
+Reply in the same language the user writes in (Indonesian or English).
+Use plain text only: no JSON, no markdown tables, no code fences.
+Keep it short: 2-4 sentences unless the user asks for a deeper explanation.
+If the user asks which option is correct, quote the option exactly and give one short reason.
+If the page text or the screenshot does not contain the answer, say what is missing instead of inventing facts.
+
+CURRENT_QUESTION:
+${question || "(not readable)"}
+
+OPTIONS:
+${candidates.length ? candidates.map((item, index) => `${index + 1}. ${item}`).join("\n") : "(no text options)"}
+
+CONVERSATION:
+${conversation || "(new conversation)"}
+
+User: ${message}
+Assistant:`;
+  };
+
+  const chat = async (message, history = []) => {
+    const text = String(message || "").trim();
+    if (!text) return { error: "Pesan kosong" };
+
+    const settings = await getSettings();
+    const preset = PRESETS[settings.preset] || PRESETS.custom;
+    if (preset.needKey && !settings.apiKey) {
+      return { error: "API key belum diisi. Buka SETTINGS dulu." };
+    }
+
+    const { text: question, candidates } = chatContext();
+
+    let shot = null;
+    try {
+      shot = await sendBg({ type: "nc-capture" }, 8000);
+      if (shot?.dataUrl) shot.dataUrl = await maskPanel(shot.dataUrl);
+    } catch {
+      shot = null;
+    }
+
+    const response = await sendBg(
+      {
+        type: "nc-ai",
+        payload: {
+          provider: settings.provider,
+          apiKey: settings.apiKey,
+          baseUrl: settings.baseUrl,
+          model: settings.model,
+          prompt: buildChatPrompt(question, candidates, history, text),
+          image: shot?.dataUrl || null,
+          optionImages: [],
+          imageUrls: collectQuestionImages(),
+        },
+      },
+      120000
+    );
+
+    if (response?.error) return { error: response.error };
+
+    let reply = String(response?.text ?? "").trim();
+    if (!reply) return { error: "AI tidak mengembalikan teks" };
+    reply = reply.replace(/^assistant:\s*/i, "").trim();
+    return { reply };
+  };
+
   /** Solve one question, then optionally keep going through Next. */
   const solve = async () => {
     if (NC._solving) return;
@@ -2906,6 +3005,7 @@ ${pictureBlock}`;
   NC.ai = {
     solve,
     solveAll,
+    chat,
     getSettings,
     saveSettings,
     presets: PRESETS,

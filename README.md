@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/imambashit01-alt/Solve-Anything?style=flat-square&color=000000)](https://github.com/imambashit01-alt/Solve-Anything/releases/latest)
 [![Website](https://img.shields.io/badge/docs-github.io-000000?style=flat-square)](https://imambashit01-alt.github.io/Solve-Anything/)
-[![Version](https://img.shields.io/badge/version-2.4.3-000000?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.4-000000?style=flat-square)](./CHANGELOG.md)
 [![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
 [![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](./LICENSE)
@@ -21,8 +21,9 @@
 - **Picture answers.** When the choices are images instead of text — devices, topologies, screenshots — each option is cropped out of the screenshot, labelled `A`, `B`, `C…`, sent to the model in order, and clicked by the letter the model returns.
 - **Dropdowns that only exist after a click.** Placeholder rows such as *“Please select an option”* are opened, their option list harvested, closed again, and then filled with the matching option.
 - **Auto next / auto submit.** Solve the page, then continue through `Next`/`Continue`, or press `Submit` and keep working on the next question.
+- **Chat about the question.** A second pane asks the model about what is on screen — “why is this TCP and not UDP?”, “what does this topology show?” — with the question text, the options and the screenshot as context. Answers stay in a scrollable transcript with a clear button.
 - **No flicker.** The panel stays visible while the screenshot is taken; its rectangle is painted out of the captured image instead of hiding the UI.
-- **Minimal, movable panel.** Black-and-white UI with a thinking animation. Drag it by the header; the position is remembered and defaults below the question tabs.
+- **Minimal, movable panel.** Retro-modern black UI with warm accent lighting, an equalizer thinking animation and a draggable header. The position is remembered and defaults below the question tabs.
 - **Works on legacy and current components.** Both old (`mcq-view`, `multi-select-view`) and newer renderers, including plain-DOM quizzes outside shadow roots.
 
 ## Supported question types
@@ -102,6 +103,7 @@ After updating the files, press **Reload** on the extension card **and** refresh
 | `S` | Solve the question currently on screen |
 | `A` | Solve every question on the page |
 | `Alt` + `S` | Hide / show the panel |
+| `Enter` (in chat) | Send the message; `Shift` + `Enter` adds a line |
 | Drag header | Move the panel; the position is saved |
 
 Typical flow:

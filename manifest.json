@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Solve Anything",
   "short_name": "Solve Anything",
-  "version": "2.4.3",
+  "version": "2.4.4",
   "description": "AI quiz assistant: reads text and images, answers single/multi-select, matching, and fill-in-the-blank, and can continue through questions automatically.",
   "icons": {
     "16": "icon-16.png",

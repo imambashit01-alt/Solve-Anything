@@ -4,6 +4,24 @@ Semua perubahan penting pada Solve Anything.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) dan
 [Semantic Versioning](https://semver.org/).
 
+## [2.4.4] - 2026-12-09
+
+### Added
+- **Pane CHAT.** Panel sekarang punya dua tab: `AUTO` (solve seperti biasa)
+  dan `CHAT` untuk bertanya ke model soal yang sedang tampil. Chat membawa
+  konteks pertanyaan, daftar opsi, dan screenshot (panel di-mask dulu), lalu
+  menampilkan balasan dalam transkrip yang bisa di-scroll dengan tombol
+  `clear`. Enter mengirim, Shift+Enter menambah baris.
+
+### Changed
+- **Panel dirombak** jadi black retro-modern: gradient hitam hangat, garis
+  aksen amber, glow halus di header dan tombol utama, scanline CRT tipis,
+  indikator status yang "bernapas", tab bergaya segmented, bubble chat, serta
+  input yang tumbuh otomatis. Tata letak, drag, `panelRect`, dan shortcut
+  tetap sama supaya masking screenshot dan test harness tidak berubah.
+- Settings sekarang menggantikan isi panel (bukan menumpuk di bawah), lalu
+  kembali ke tab yang sedang aktif saat ditutup.
+
 ## [2.4.3] - 2026-12-09
 
 ### Added
