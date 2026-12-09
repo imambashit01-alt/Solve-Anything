@@ -2,6 +2,7 @@
 
 **An AI quiz assistant for Cisco NetAcad.** It reads the question on screen — text, options and figures — asks your own AI provider, and answers the page for you: single choice, multiple choice, matching, fill-in-the-blank, and dropdown/Checkpoint rows. Optionally it submits and moves on to the next question by itself.
 
+[![Release](https://img.shields.io/github/v/release/imambashit01-alt/Solve-Anything?style=flat-square&color=000000)](https://github.com/imambashit01-alt/Solve-Anything/releases/latest)
 [![Version](https://img.shields.io/badge/version-2.4.1-000000?style=flat-square)](./CHANGELOG.md)
 [![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
 [![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
@@ -39,6 +40,27 @@
 - A Chromium browser: Chrome, Brave, Edge, or any Chromium 110+ build.
 - An API key for one supported provider (Gemini has a free tier).
 - The quiz page opened normally in that browser. Nothing is installed system-wide.
+
+## Download
+
+Every version is published as a GitHub release: **<https://github.com/imambashit01-alt/Solve-Anything/releases/latest>**
+
+| Asset | Purpose |
+|---|---|
+| `Solve-Anything-<version>-source.zip` | Unpacked source — recommended, install with **Load unpacked** |
+| `Solve-Anything-<version>.crx` | Signed CRX3 package for drag-and-drop installation |
+| `Solve-Anything-latest.crx` | Stable alias that always points at the newest build |
+| `latest.json` | Version manifest: version, links, SHA-256, extension ID |
+| `SHA256SUMS.txt` | Checksums of the CRX and source zip |
+
+```bash
+# always the newest build, no HTML page involved
+https://github.com/imambashit01-alt/Solve-Anything/releases/latest/download/Solve-Anything-latest.crx
+```
+
+> Some Chromium builds reject CRX files that did not come from the Web Store (`CRX_REQUIRED_PROOF_MISSING`). If that happens, use the source zip and **Load unpacked** — it is the same code.
+>
+> Release packages are signed with a private key that is not published, so the extension ID (`cpioomcfpdehlhlhnjcfehpmpcdmhmhe`) stays the same across versions.
 
 ## Installation
 
