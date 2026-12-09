@@ -6,3 +6,8 @@ desktop.ini
 # Logs / temp
 *.log
 *.tmp
+
+# Local secrets — never commit keys or saved settings
+.env
+.env.*
+*.local.json

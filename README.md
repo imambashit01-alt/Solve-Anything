@@ -1,125 +1,177 @@
-# Solve Anything v2.4.1
+# Solve Anything
 
-Asisten kuis AI: selain answer-key lama, sekarang bisa
-**screenshot + gambar soal + scrape teks halaman → kirim ke AI → auto-jawab**.
-Mendukung pilihan ganda, multi-jawaban, matching, fill-in-the-blank,
-**kuis dropdown per baris** (pernyataan + pilihan TCP/UDP), **dropdown
-Checkpoint “Please select an option”**, menjawab semua soal di satu halaman,
-auto lanjut ke soal berikutnya, dan **auto submit** untuk mengerjakan soal
-demi soal sampai habis. Panel hitam-putih minimalis dengan animasi
-*thinking*, bisa digeser supaya tidak menutupi nomor soal. Riwayat
-perubahan ada di [`CHANGELOG.md`](./CHANGELOG.md).
+**An AI quiz assistant for Cisco NetAcad.** It reads the question on screen — text, options and figures — asks your own AI provider, and answers the page for you: single choice, multiple choice, matching, fill-in-the-blank, and dropdown/Checkpoint rows. Optionally it submits and moves on to the next question by itself.
 
-## Pasang
-1. Buka `chrome://extensions` (di Brave: `brave://extensions`)
-2. Nyalakan **Developer mode**
-3. **Load unpacked** → pilih `C:\Users\LENOVO\netacad-solver-ai`
-4. Buka/pin extension, lalu buka kuis NetAcad
+[![Version](https://img.shields.io/badge/version-2.4.1-000000?style=flat-square)](./CHANGELOG.md)
+[![Manifest](https://img.shields.io/badge/manifest-v3-000000?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate)
+[![Platform](https://img.shields.io/badge/platform-Chromium-000000?style=flat-square)](#requirements)
+[![License](https://img.shields.io/badge/license-MIT-000000?style=flat-square)](./LICENSE)
 
-> Jangan menaruh folder/file berawalan `_` di dalam folder extension —
-> Chrome/Brave menolaknya dengan error *"Filenames starting with "_" are
-> reserved"*. Folder harness `_test` sudah dipindah ke
-> `C:\Users\LENOVO\netacad-solver-ai-test`.
+> Bring your own key. The extension has no backend, no account and no telemetry — everything is sent directly from your browser to the AI provider you configure.
 
-## Shortcut
-| Tombol | Fungsi |
+---
+
+## Features
+
+- **Reads what a human sees.** Page text is scraped through iframes and shadow DOM; figures and diagrams are downloaded as images and sent alongside the question.
+- **Handles every common question type** — see the table below.
+- **Multi-answer is a first-class case.** Options are clicked with a full pointer-event sequence, re-resolved after each re-render, and committed with a focus change, so `choose two/three/four` works without clicking the question first.
+- **Dropdowns that only exist after a click.** Placeholder rows such as *“Please select an option”* are opened, their option list harvested, closed again, and then filled with the matching option.
+- **Auto next / auto submit.** Solve the page, then continue through `Next`/`Continue`, or press `Submit` and keep working on the next question.
+- **No flicker.** The panel stays visible while the screenshot is taken; its rectangle is painted out of the captured image instead of hiding the UI.
+- **Minimal, movable panel.** Black-and-white UI with a thinking animation. Drag it by the header; the position is remembered and defaults below the question tabs.
+- **Works on legacy and current components.** Both old (`mcq-view`, `multi-select-view`) and newer renderers, including plain-DOM quizzes outside shadow roots.
+
+## Supported question types
+
+| Type | What is automated |
 |---|---|
-| `S` | Solve soal yang sedang tampil (juga jalan saat fokus di dalam iframe kuis) |
-| `A` | Jawab **semua** soal yang ada di halaman |
-| `Alt + S` | Sembunyikan / tampilkan UI |
-| Klik **SETTINGS** | Atur provider, model, base URL, API key, auto-lanjut, dan auto-submit |
+| Single choice | Click the radio / option |
+| Multiple choice (choose 2–4) | Click every correct checkbox with a verified pointer sequence |
+| Matching | Pick category, then its option |
+| Fill in the blank | Type into text inputs, textareas and content-editable fields |
+| Native dropdowns | Select the matching `<option>` per row |
+| Custom comboboxes | Open the listbox, choose the option, verify the label changed |
+| Checkpoint dropdowns | Open the *“Please select an option”* trigger, harvest options, choose one per row |
 
-## Provider
-Pilih preset di panel **SETTINGS**:
+## Requirements
 
-| Preset | Tipe | Default model / base URL |
+- A Chromium browser: Chrome, Brave, Edge, or any Chromium 110+ build.
+- An API key for one supported provider (Gemini has a free tier).
+- The quiz page opened normally in that browser. Nothing is installed system-wide.
+
+## Installation
+
+Load the extension as an unpacked extension:
+
+1. Download or clone this repository.
+2. Open your browser's extensions page:
+   - Chrome: `chrome://extensions`
+   - Brave: `brave://extensions`
+   - Edge: `edge://extensions`
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the repository folder.
+5. Pin **Solve Anything** to the toolbar and open a NetAcad quiz.
+
+> The folder path must not contain files or directories starting with `_`; Chromium rejects those names in unpacked extensions.
+
+After updating the files, press **Reload** on the extension card **and** refresh the quiz tab — content scripts are only injected on page load.
+
+## Usage
+
+| Shortcut | Action |
+|---|---|
+| `S` | Solve the question currently on screen |
+| `A` | Solve every question on the page |
+| `Alt` + `S` | Hide / show the panel |
+| Drag header | Move the panel; the position is saved |
+
+Typical flow:
+
+1. Open the quiz and press `S`.
+2. The panel shows the recognised question count, the chosen answers, and a status line such as `3 jawaban dipilih` or `4/4 isian diisi`.
+3. With **auto next** enabled, the extension clicks `Next`/`Continue` and repeats. With **auto submit** enabled, it presses `Submit`, confirms the dialog if one appears, waits for the next question and continues.
+
+Auto submit and auto next are **off by default** and can be toggled in **SETTINGS**.
+
+## Configuration
+
+Open the panel's **Settings** (gear icon) and fill in:
+
+| Field | Meaning |
+|---|---|
+| provider | Preset for your AI endpoint |
+| model | Model name; filled automatically per preset |
+| base url | Override the endpoint (OpenAI-compatible presets) |
+| api key | Your key — stored locally, never sent anywhere else |
+| auto next | Continue to the next question automatically |
+| auto submit | Press Submit after answering |
+
+| Preset | API type | Default model / endpoint |
 |---|---|---|
 | **Gemini** | native Google API | `gemini-2.5-flash` |
-| **OpenRouter** | OpenAI-compatible | `google/gemini-2.5-flash`, `https://openrouter.ai/api/v1` |
-| **FreeLLM API** | OpenAI-compatible | base URL `https://freellmapi.com/v1` (isi sendiri) |
-| **OpenCode** | OpenAI-compatible | base URL `https://opencode.ai/zen/v1` (isi sendiri) |
-| **Custom** | OpenAI-compatible | mis. `http://localhost:11434/v1` |
+| **OpenRouter** | OpenAI-compatible | `google/gemini-2.5-flash` · `https://openrouter.ai/api/v1` |
+| **FreeLLM API** | OpenAI-compatible | `https://freellmapi.com/v1` |
+| **OpenCode** | OpenAI-compatible | `https://opencode.ai/zen/v1` |
+| **Custom** | OpenAI-compatible | e.g. `http://localhost:11434/v1` |
 
-Isi **API key** lalu **SAVE**. Untuk provider yang endpoint-nya beda,
-pilih **Custom** dan tempel base URL yang benar (harus mendukung
-`POST {base}/chat/completions`).
+Getting a key:
 
-## Alur solve
-1. Tekan `S` (satu soal) atau `A` (semua soal di halaman).
-2. Content script mencari soal aktif (menembus iframe & shadow DOM),
-   lalu scrape teks, opsi/kategori, isian, **dan gambar** (diagram/exhibit).
-3. Screenshot tab diambil tanpa menyembunyikan panel; area panel dicat
-   hitam di dalam gambar supaya tidak ikut terkirim ke AI (tidak ada
-   flicker).
-4. Prompt + screenshot + gambar soal dikirim ke provider.
-5. AI balas JSON:
+- **Gemini** — create one at <https://aistudio.google.com/apikey>.
+- **OpenRouter** — create one at <https://openrouter.ai/keys>.
+- **Local models** — run Ollama or LM Studio, choose **Custom**, and point the base URL at its OpenAI-compatible server. Use a vision-capable model if the quiz contains figures.
+
+The key is stored in `chrome.storage.local` under `nc-ai-settings`. It is **not** part of this repository and is never transmitted anywhere except to the provider you selected. To wipe it:
+
+```js
+chrome.storage.local.remove("nc-ai-settings")
+```
+
+## How it works
+
+1. `keys.js` forwards `S` / `A` / `Alt+S` from inside the quiz iframe to the top frame.
+2. `ai.js` waits for the question component, locates the active root across iframes and shadow DOM, and scrapes the stem, options, labels, blanks and dropdown rows.
+3. Figures are fetched and the tab is captured. The panel rectangle is masked out of the screenshot, so nothing is hidden and no layout shifts occur.
+4. The prompt, screenshot and figures are sent to the configured endpoint.
+5. The model answers with strict JSON:
    ```json
-   {"answers":[{"question":"...","select":["teks opsi persis","opsi kedua"]}]}
+   { "answers": [{ "question": "…", "select": ["exact option text"] }] }
    ```
-   Untuk matching:
-   ```json
-   {"pairs":[{"category":"...","option":"..."}]}
-   ```
-   Untuk isian/dropdown:
-   ```json
-   {"answers":[{"question":"...","fill":["jawaban 1","jawaban 2"]}]}
-   ```
-6. Extension menjawab otomatis:
-   - pilihan ganda: klik radio;
-   - multi-jawaban: klik **semua** checkbox yang benar dengan urutan
-     pointer lengkap (bukan `click()` biasa), lalu fokus dipindah keluar
-     dari opsi supaya komponen menyimpan jawabannya — jadi tidak perlu
-     mengklik soalnya dulu;
-   - matching: klik kategori lalu opsinya;
-   - isian/dropdown: isi kolom teks atau pilih opsi dropdown.
-7. Kalau **auto lanjut** aktif, setelah selesai extension klik
-   Next/Continue dan mengulang untuk soal berikutnya (berhenti kalau tidak
-   ada tombol Next).
-8. Kalau **auto submit** aktif dan tidak ada Next, extension menekan
-   Submit/Finish, menekan konfirmasi dialog kalau muncul, menunggu soal
-   baru, lalu mengerjakannya lagi.
+   Matching uses `pairs`, fill-in and dropdowns use `fill`.
+6. Answers are applied and verified — checkboxes are re-read after each click, dropdown labels are checked for the placeholder.
+7. If enabled, the extension submits, confirms, and repeats for the next question.
 
-## Batasan v2.4
-- Paling akurat untuk **pilihan ganda / multi-jawaban**, **matching**,
-  **fill-in-the-blank**, dan **kuis dropdown per baris** (pernyataan +
-  pilihan).
-- Drag-and-drop yang benar-benar memakai gesture (bukan klik pasangan)
-  masih bergantung pada komponen NetAcad; kalau tombolnya tidak merespons
-  klik, gunakan answer-key solver lama sebagai cadangan.
-- Kalau AI balas teks opsi yang tidak ada di halaman, jawaban itu dilewati
-  dan dihitung sebagai `tidak ketemu` di status panel.
-- Auto submit **benar-benar menekan Submit** (termasuk konfirmasi). Pakai
-  hanya kalau kamu memang mau mengirim jawaban otomatis.
-- Auto lanjut saja tidak pernah menekan Submit; Submit hanya lewat opsi
-  auto submit.
+## Limitations
 
-## Permission
-- `<all_urls>` — supaya `captureVisibleTab` jalan dan bisa `fetch` ke
-  endpoint AI apa pun.
-- `tabs`, `activeTab`, `storage`, `webRequest`.
+- Built against NetAcad's renderers; a future redesign can break selectors. The status line reports misses as `N gagal` so failures stay visible.
+- Drag-and-drop interactions that require a real gesture may not respond to synthetic events; use the legacy answer-key solver as a fallback.
+- Option text returned by the model must match the page exactly (case and punctuation are normalised, wording is not).
+- Images are only as useful as the model's vision support.
+- Auto submit really presses **Submit**. Enable it only when that is what you want.
+
+## Privacy and security
+
+- **No backend, no analytics, no accounts.** The only outbound requests are to the AI endpoint you configure, plus NetAcad's own assets.
+- **What leaves your browser:** the visible page text of the active question and a screenshot of the tab, at the moment you press `S` or `A`. Avoid using it on pages containing sensitive data.
+- **Your key stays local.** It lives in browser extension storage and is read by `background.js` when a request is made.
+- **The repository contains no credentials.** No `.env`, no tokens, no stored settings. `chrome.storage` data never leaves your profile.
+- **Broad host permissions** (`<all_urls>`) are required for `captureVisibleTab` and for calling arbitrary AI endpoints. There is no remote code execution; all logic ships in the package.
 
 ## Troubleshooting
-- **"API key belum diisi"** → buka SETTINGS, isi key, SAVE.
-- **screenshot gagal** → pastikan tab NetAcad aktif/fokus.
-- **JSON AI tidak valid** → coba model yang lebih kuat atau
-  `gemini-2.5-flash`.
-- **0 jawaban dipilih** → AI mengembalikan teks yang tidak persis sama
-  dengan opsi di halaman; cek kotak jawaban dan ganti model.
 
-## Struktur file
-| File | Fungsi |
+| Symptom | Fix |
 |---|---|
-| `manifest.json` | MV3, daftar content script & permission |
-| `background.js` | relay answer-key + screenshot + unduh gambar soal + panggil API AI |
-| `ai.js` | scrape teks/opsi/gambar, prompt, parse JSON, jawab & auto-lanjut |
-| `ui.js` | panel hitam-putih + animasi thinking + shortcut `S` / `A` |
-| `keys.js` | relay `S` / `A` / `Alt+S` dari dalam iframe kuis ke frame atas |
-| `content.js` | solver answer-key lama (tetap aktif) |
-| `intercept.js`, `catcher.js` | hook XHR/fetch → URL `components.json` |
-| `_test/` → `../netacad-solver-ai-test/` | harness lokal untuk uji UI tanpa NetAcad (dipindah **di luar** folder extension karena Chrome menolak folder berawalan `_`) |
-| `CHANGELOG.md` | riwayat perubahan tiap versi |
+| `API key belum diisi` | Open Settings, paste the key, press **Save** |
+| `screenshot gagal` | Keep the quiz tab focused and visible |
+| `JSON AI tidak valid` | Use a stronger model, or Gemini `gemini-2.5-flash` |
+| `0 jawaban dipilih` | The model's option text does not match the page; check the answer box and retry |
+| Answers appear checked but Submit stays disabled | Enable auto submit so the question is re-primed before submitting |
+| Nothing happens on `S` | Reload the extension card, then refresh the quiz tab |
+| Panel covers the question tabs | Drag the panel by its header; the position is remembered |
 
-## Privasi
-Saat menekan `S`, **teks halaman + screenshot tab** dikirim ke endpoint
-AI yang kamu pilih. Jangan solve di halaman yang berisi data sensitif
-selain kuis.
+## Project structure
+
+| File | Responsibility |
+|---|---|
+| `manifest.json` | MV3 manifest, permissions and content-script registration |
+| `background.js` | Screenshot capture, image download, provider requests |
+| `ai.js` | Scraping, prompt building, JSON parsing, answering and verification |
+| `ui.js` | Panel UI, thinking animation, settings, shortcuts |
+| `keys.js` | Forwards shortcuts out of quiz iframes |
+| `content.js` | Legacy answer-key solver |
+| `intercept.js`, `catcher.js` | Hook XHR/fetch to capture `components.json` |
+| `CHANGELOG.md` | Version history |
+
+## Development
+
+- Pure ES2020, no build step and no dependencies. Edit a file, hit **Reload** in the extensions page, refresh the quiz.
+- Run `node --check <file>` on any script before reloading.
+- Behaviour is covered by a local regression harness (multi-select re-render, delayed first question, Checkpoint dropdowns, auto submit, panel drag) that is not shipped with the extension.
+
+## Disclaimer
+
+This project is provided for **educational and accessibility purposes**. Automating graded assessments may violate your institution's academic-integrity policy or Cisco's terms of service. You are responsible for how you use it. The authors accept no liability for account actions taken by a platform.
+
+## License
+
+[MIT](./LICENSE)
